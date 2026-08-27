@@ -67,8 +67,22 @@
 @import "leaflet-control-geocoder/dist/Control.Geocoder.css";
 @import "@geoman-io/leaflet-geoman-free/dist/leaflet-geoman.css";
 
-$mdi-font-path: "@mdi/font/fonts";
-@import "@mdi/font/scss/materialdesignicons.scss";
+// The icon font is subset at build time (scripts/subset-mdi.js) to the
+// glyphs the app references, so only a small woff2 ships instead of the
+// full ~400KB font. The class rules still come from @mdi/font's scss.
+@font-face {
+  font-family: "Material Design Icons";
+  src: url("../fonts/mdi-subset.woff2") format("woff2");
+  font-weight: normal;
+  font-style: normal;
+}
+
+@import "@mdi/font/scss/variables";
+@import "@mdi/font/scss/functions";
+@import "@mdi/font/scss/core";
+@import "@mdi/font/scss/icons";
+@import "@mdi/font/scss/extras";
+@import "@mdi/font/scss/animated";
 
 @import "./vendor/modal-fx";
 

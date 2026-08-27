@@ -54,6 +54,13 @@ const build_opts = {
 
 async function build() {
   try {
+    console.log(`[+] Subsetting icon font...`);
+    require("child_process").execFileSync(
+      process.execPath,
+      [path.join(__dirname, "subset-mdi.js")],
+      { stdio: "inherit" },
+    );
+
     console.log(`[+] Starting static assets build with esbuild (${MODE})...`);
     ctx = await esbuild.context(build_opts);
 
