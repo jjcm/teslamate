@@ -18,13 +18,13 @@ defmodule TeslaMateWeb.Endpoint do
   plug Plug.Static,
     at: "/assets/chunks",
     from: {:teslamate, "priv/static/assets/chunks"},
-    encodings: [{"zstd", ".zst"}, {"br", ".br"}, {"gzip", ".gz"}],
+    encodings: [{"br", ".br"}, {"zstd", ".zst"}, {"gzip", ".gz"}],
     cache_control_for_etags: "public, max-age=31536000, immutable"
 
   plug Plug.Static,
     at: "/",
     from: :teslamate,
-    encodings: [{"zstd", ".zst"}, {"br", ".br"}, {"gzip", ".gz"}],
+    encodings: [{"br", ".br"}, {"zstd", ".zst"}, {"gzip", ".gz"}],
     only: TeslaMateWeb.static_paths()
 
   # Code reloading can be explicitly enabled under the
