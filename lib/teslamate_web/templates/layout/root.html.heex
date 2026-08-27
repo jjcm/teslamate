@@ -55,6 +55,11 @@
         document.documentElement.setAttribute('data-theme', actualTheme);
       })();
     </script>
+    <%!-- The map tiles are the largest content on the car overview; warming
+    the connection up front removes the DNS+TCP+TLS setup from the first
+    tile fetch. --%>
+    <link rel="preconnect" href="https://tile.openstreetmap.org" />
+    <link rel="dns-prefetch" href="https://tile.openstreetmap.org" />
     <link rel="modulepreload" href="/assets/chunks/chunk-GIQBUNDK.js" />
     <link rel="modulepreload" href="/assets/chunks/chunk-QZ6VQNE7.js" />
     <script phx-track-static type="module" src={Routes.static_path(@conn, "/assets/app.js")}>
