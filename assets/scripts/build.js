@@ -5,7 +5,6 @@ const esbuild = require("esbuild");
 
 const ENTRY_FILE = "app.js";
 const OUTPUT_DIR = path.resolve(__dirname, "../../priv/static/assets");
-const OUTPUT_FILE = "app.js";
 const MODE = process.env["NODE_ENV"] || "production";
 const TARGET = "es2017";
 
@@ -26,7 +25,12 @@ const buildLogger = {
 
 const build_opts = {
   entryPoints: [path.join(__dirname, "..", "js", ENTRY_FILE)],
-  outfile: `${OUTPUT_DIR}/${OUTPUT_FILE}`,
+  outdir: OUTPUT_DIR,
+  // Split rarely-used libraries (loaded via dynamic import()) into separate
+  // chunks so the entry page does not download or execute them.
+  splitting: true,
+  format: "esm",
+  chunkNames: "chunks/[name]-[hash]",
   minify: !isDevMode,
   bundle: true,
   target: TARGET,

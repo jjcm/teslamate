@@ -55,12 +55,9 @@
         document.documentElement.setAttribute('data-theme', actualTheme);
       })();
     </script>
-    <script
-      defer
-      phx-track-static
-      type="text/javascript"
-      src={Routes.static_path(@conn, "/assets/app.js")}
-    >
+    <link rel="modulepreload" href="/assets/chunks/chunk-GIQBUNDK.js" />
+    <link rel="modulepreload" href="/assets/chunks/chunk-QZ6VQNE7.js" />
+    <script phx-track-static type="module" src={Routes.static_path(@conn, "/assets/app.js")}>
     </script>
   </head>
   <body tabIndex="0">

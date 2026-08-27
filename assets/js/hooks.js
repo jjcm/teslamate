@@ -345,11 +345,17 @@ export const TriggerChange = {
   },
 };
 
-import("leaflet-control-geocoder");
-import("@geoman-io/leaflet-geoman-free");
-
 export const Map = {
-  mounted() {
+  async mounted() {
+    // The geocoder and the geoman editor are only used by this hook, so they
+    // are loaded on demand instead of riding along with the entry bundle.
+    // Both must finish loading before the map is created: geoman registers
+    // itself via an init hook that only applies to maps created afterwards.
+    await Promise.all([
+      import("leaflet-control-geocoder"),
+      import("@geoman-io/leaflet-geoman-free"),
+    ]);
+
     const geoFence = (name) =>
       document.querySelector(`input[name='geo_fence[${name}]']`);
 
