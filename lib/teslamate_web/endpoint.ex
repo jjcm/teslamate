@@ -13,10 +13,18 @@ defmodule TeslaMateWeb.Endpoint do
   socket "/live", Phoenix.LiveView.Socket,
     websocket: [connect_info: [session: @session_options], transport_log: :debug]
 
+  # Lazy-loaded chunks carry an esbuild content hash in their file name, so
+  # they can be cached forever even though they are requested without ?vsn=.
+  plug Plug.Static,
+    at: "/assets/chunks",
+    from: {:teslamate, "priv/static/assets/chunks"},
+    encodings: [{"br", ".br"}, {"zstd", ".zst"}, {"gzip", ".gz"}],
+    cache_control_for_etags: "public, max-age=31536000, immutable"
+
   plug Plug.Static,
     at: "/",
     from: :teslamate,
-    encodings: [{"zstd", ".zst"}, {"br", ".br"}, {"gzip", ".gz"}],
+    encodings: [{"br", ".br"}, {"zstd", ".zst"}, {"gzip", ".gz"}],
     only: TeslaMateWeb.static_paths()
 
   # Code reloading can be explicitly enabled under the

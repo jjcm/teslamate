@@ -55,12 +55,14 @@
         document.documentElement.setAttribute('data-theme', actualTheme);
       })();
     </script>
-    <script
-      defer
-      phx-track-static
-      type="text/javascript"
-      src={Routes.static_path(@conn, "/assets/app.js")}
-    >
+    <%!-- The map tiles are the largest content on the car overview; warming
+    the connection up front removes the DNS+TCP+TLS setup from the first
+    tile fetch. --%>
+    <link rel="preconnect" href="https://tile.openstreetmap.org" />
+    <link rel="dns-prefetch" href="https://tile.openstreetmap.org" />
+    <link rel="modulepreload" href="/assets/chunks/chunk-GIQBUNDK.js" />
+    <link rel="modulepreload" href="/assets/chunks/chunk-QZ6VQNE7.js" />
+    <script phx-track-static type="module" src={Routes.static_path(@conn, "/assets/app.js")}>
     </script>
   </head>
   <body tabIndex="0">
@@ -196,5 +198,41 @@
         <% end %>
       </div>
     </footer>
+
+    <script>
+      // Start fetching the map tiles the page is about to paint while the
+      // application bundle is still downloading. Mirrors the map library's
+      // tile math (Web Mercator, initial zoom) over the server-rendered
+      // position, and preloads the 2x2 tile block around the map center.
+      (function () {
+        var Z = 17, T = 256, n = Math.pow(2, Z), seen = {};
+        var maps = document.querySelectorAll('figure[phx-hook="SimpleMap"]');
+        for (var i = 0; i < maps.length; i++) {
+          var input = document.getElementById("position_" + maps[i].getAttribute("data-id"));
+          if (!input) continue;
+          var parts = input.value.split(",");
+          var lat = +parts[0] || 0, lng = +parts[1] || 0;
+          var latRad = (lat * Math.PI) / 180;
+          var px = ((lng + 180) / 360) * n * T;
+          var py = ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * n * T;
+          var xs = [Math.floor((px - T) / T), Math.floor((px + T - 1) / T)];
+          var ys = [Math.floor((py - 88) / T), Math.floor((py + 87) / T)];
+          for (var xi = 0; xi < 2; xi++) {
+            for (var yi = 0; yi < 2; yi++) {
+              var x = ((xs[xi] % n) + n) % n, y = ys[yi];
+              if (y < 0 || y >= n) continue;
+              var url = "https://tile.openstreetmap.org/" + Z + "/" + x + "/" + y + ".png";
+              if (seen[url]) continue;
+              seen[url] = true;
+              var link = document.createElement("link");
+              link.rel = "preload";
+              link.as = "image";
+              link.href = url;
+              document.head.appendChild(link);
+            }
+          }
+        }
+      })();
+    </script>
   </body>
 </html>

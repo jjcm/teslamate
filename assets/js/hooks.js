@@ -180,6 +180,50 @@ function createMap(opts) {
   return map;
 }
 
+const compactZoom = 17;
+
+function initSimpleMap(el) {
+  const $position = document.querySelector(`#position_${el.dataset.id}`);
+
+  const map = createMap({
+    elId: el.dataset.id,
+    zoomControl: !!el.dataset.zoom,
+    boxZoom: false,
+    doubleClickZoom: false,
+    keyboard: false,
+    scrollWheelZoom: false,
+    tap: false,
+    dragging: false,
+    touchZoom: false,
+  });
+
+  const isArrow = el.dataset.marker === "arrow";
+  const [lat, lng, heading] = $position.value.split(",");
+
+  const marker = isArrow
+    ? new DirectionArrow([lat, lng], heading)
+    : new Marker([lat, lng], { icon });
+
+  map.setView([lat, lng], compactZoom);
+  marker.addTo(map);
+
+  return { map, marker };
+}
+
+// The maps are created as soon as this module evaluates (the document is
+// already parsed) instead of waiting for the realtime connection: the map
+// tiles are the largest content on the page, so they should not be gated
+// on the socket round trip. The hook adopts the instance when it mounts.
+const eagerMaps = {};
+
+for (const el of document.querySelectorAll('[phx-hook="SimpleMap"]')) {
+  try {
+    eagerMaps[el.id] = initSimpleMap(el);
+  } catch (error) {
+    console.error("eager map init failed", error);
+  }
+}
+
 export const SimpleMap = {
   mounted() {
     const $position = document.querySelector(`#position_${this.el.dataset.id}`);
@@ -190,29 +234,21 @@ export const SimpleMap = {
     this.positionInput = $position;
     this.fullscreenButton = $fullscreenButton;
 
-    const map = createMap({
-      elId: this.el.dataset.id,
-      zoomControl: !!this.el.dataset.zoom,
-      boxZoom: false,
-      doubleClickZoom: false,
-      keyboard: false,
-      scrollWheelZoom: false,
-      tap: false,
-      dragging: false,
-      touchZoom: false,
-    });
+    const eager = eagerMaps[this.el.id];
+    delete eagerMaps[this.el.id];
+    const { map, marker } = eager ?? initSimpleMap(this.el);
     this.map = map;
 
     const isArrow = this.el.dataset.marker === "arrow";
-    const [lat, lng, heading] = $position.value.split(",");
 
-    const marker = isArrow
-      ? new DirectionArrow([lat, lng], heading)
-      : new Marker([lat, lng], { icon });
-
-    const compactZoom = 17;
-    map.setView([lat, lng], compactZoom);
-    marker.addTo(map);
+    // The position may have been patched between the eager init and the
+    // connected mount, so sync the view once from the current input value.
+    if (eager) {
+      const [lat, lng, heading] = $position.value.split(",");
+      if (isArrow) marker.setHeading(heading);
+      marker.setLatLng([lat, lng]);
+      map.setView([lat, lng], compactZoom, { animate: false });
+    }
 
     const setZoomControlVisible = (visible) => {
       if (map.zoomControl) {
@@ -345,11 +381,17 @@ export const TriggerChange = {
   },
 };
 
-import("leaflet-control-geocoder");
-import("@geoman-io/leaflet-geoman-free");
-
 export const Map = {
-  mounted() {
+  async mounted() {
+    // The geocoder and the geoman editor are only used by this hook, so they
+    // are loaded on demand instead of riding along with the entry bundle.
+    // Both must finish loading before the map is created: geoman registers
+    // itself via an init hook that only applies to maps created afterwards.
+    await Promise.all([
+      import("leaflet-control-geocoder"),
+      import("@geoman-io/leaflet-geoman-free"),
+    ]);
+
     const geoFence = (name) =>
       document.querySelector(`input[name='geo_fence[${name}]']`);
 

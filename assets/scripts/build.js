@@ -5,7 +5,6 @@ const esbuild = require("esbuild");
 
 const ENTRY_FILE = "app.js";
 const OUTPUT_DIR = path.resolve(__dirname, "../../priv/static/assets");
-const OUTPUT_FILE = "app.js";
 const MODE = process.env["NODE_ENV"] || "production";
 const TARGET = "es2017";
 
@@ -26,7 +25,12 @@ const buildLogger = {
 
 const build_opts = {
   entryPoints: [path.join(__dirname, "..", "js", ENTRY_FILE)],
-  outfile: `${OUTPUT_DIR}/${OUTPUT_FILE}`,
+  outdir: OUTPUT_DIR,
+  // Split rarely-used libraries (loaded via dynamic import()) into separate
+  // chunks so the entry page does not download or execute them.
+  splitting: true,
+  format: "esm",
+  chunkNames: "chunks/[name]-[hash]",
   minify: !isDevMode,
   bundle: true,
   target: TARGET,
@@ -50,6 +54,13 @@ const build_opts = {
 
 async function build() {
   try {
+    console.log(`[+] Subsetting icon font...`);
+    require("child_process").execFileSync(
+      process.execPath,
+      [path.join(__dirname, "subset-mdi.js")],
+      { stdio: "inherit" },
+    );
+
     console.log(`[+] Starting static assets build with esbuild (${MODE})...`);
     ctx = await esbuild.context(build_opts);
 
